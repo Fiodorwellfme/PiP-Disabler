@@ -21,6 +21,7 @@ namespace PiPDisabler
         public static ConfigEntry<string> ScopeWhitelistNames;
         public static ConfigEntry<KeyCode> ScopeWhitelistToggleEntryKey;
         public static ConfigEntry<float> ScopeAlignmentAngleTolerance;
+        public static ConfigEntry<bool> KeepCameraLevelWhileScoped;
         public static ConfigEntry<float> PostSprintAimGateDuration;
         public static ConfigEntry<bool> BypassDuringStanceTransitions;
         public static ConfigEntry<float> PostStanceAimGateDuration;
@@ -186,6 +187,11 @@ namespace PiPDisabler
                     "Maximum angle in degrees between the active scope aim axis and the main camera before the mod activates after sprinting or stance transitions.",
                     new AcceptableValueRange<float>(0f, 15f),
                     new ConfigurationManagerAttributes { IsAdvanced = true, ShowRangeAsPercent = false })));
+            ConfigEntries.Add(KeepCameraLevelWhileScoped = config.Bind("Hacks", "Keep Camera Level While Scoped", true,
+                new ConfigDescription(
+                    "Align the camera to where the scope points but keep the game's own camera roll. Prevents the view from rolling with a canted weapon when switching from a canted sight back to the optic while aiming. Turn off for the original behaviour (camera copies the optic's full rotation).",
+                    null,
+                    new ConfigurationManagerAttributes { IsAdvanced = false })));
             ConfigEntries.Add(PostSprintAimGateDuration = config.Bind("Hacks", "Post Sprint ADS Gate Duration", 1f,
                 new ConfigDescription(
                     "How long after sprinting the scope alignment gate should be enforced.",

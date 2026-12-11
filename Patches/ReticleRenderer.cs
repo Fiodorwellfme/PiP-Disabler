@@ -579,6 +579,13 @@ namespace PiPDisabler
                 Transform swaySource = PiPDisabler.OpticCameraTransform ?? _opticTransform;
                 if (swaySource != null)
                 {
+                    // Target rotation for the main camera. By default the optic's
+                    // roll is stripped: the camera looks along the scope axis but
+                    // keeps the game's own "up" (which already includes lean).
+                    // Copying the full optic rotation made the whole view roll with
+                    // a still-canted weapon on a collimator -> optic switch while ADS.
+                    Quaternion alignTarget = GetAlignmentTarget(swaySource, cam);
+
                     bool suppressForFireReload = IsFireReloadStateActive();
                     if (suppressForFireReload)
                     {
@@ -586,7 +593,7 @@ namespace PiPDisabler
                         {
                             _fireReloadRotationEntering = true;
                             _fireReloadRotationEnterStartTime = Time.realtimeSinceStartup;
-                            _fireReloadRotationEnterStart = swaySource.rotation;
+                            _fireReloadRotationEnterStart = alignTarget;
                         }
 
                         _fireReloadRotationRecovering = false;
@@ -630,7 +637,7 @@ namespace PiPDisabler
                             t = Mathf.SmoothStep(0f, 1f, t);
                             cam.transform.rotation = Quaternion.Slerp(
                                 _fireReloadRotationRecoverStart,
-                                swaySource.rotation,
+                                alignTarget,
                                 t);
 
                             if (t >= 1f)
@@ -638,7 +645,7 @@ namespace PiPDisabler
                         }
                         else
                         {
-                            cam.transform.rotation = swaySource.rotation;
+                            cam.transform.rotation = alignTarget;
                         }
                     }
                 }
@@ -646,6 +653,27 @@ namespace PiPDisabler
 
             RebuildMatrix(cam);
             RebuildCommandBuffer(cam);
+        }
+
+        /// <summary>
+        /// Rotation the main camera should take while aligned to the optic.
+        /// With "Keep Camera Level While Scoped" on, only the optic's look
+        /// direction is used and the camera keeps its own up vector, so optic
+        /// roll (canted sight transitions) never rolls the view.
+        /// </summary>
+        private static Quaternion GetAlignmentTarget(Transform swaySource, Camera cam)
+        {
+            if (Settings.KeepCameraLevelWhileScoped == null || !Settings.KeepCameraLevelWhileScoped.Value)
+                return swaySource.rotation;
+
+            Vector3 forward = swaySource.forward;
+            Vector3 up = cam.transform.up;
+
+            // Degenerate when looking straight along the up vector; fall back.
+            if (Vector3.Cross(forward, up).sqrMagnitude < 1e-6f)
+                return swaySource.rotation;
+
+            return Quaternion.LookRotation(forward, up);
         }
 
         private static bool IsFireReloadStateActive()
